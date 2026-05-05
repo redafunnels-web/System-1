@@ -9,69 +9,76 @@ const steps = [
 ];
 
 const stepDurations = [900, 1100, 1000, 800];
+const MAX_WAIT = 5000;
 
 export default function LoadingState({ onComplete }) {
-  const [activeStep, setActiveStep] = useState(0);
   const [displayedSteps, setDisplayedSteps] = useState([]);
   const [typingText, setTypingText] = useState('');
   const [progress, setProgress] = useState(0);
-  const isTypingRef = useRef(false);
-  const cancelledRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  const completedRef = useRef(false);
 
   useEffect(() => {
-    cancelledRef.current = false;
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
     let cumulative = 0;
+    const totalDuration = stepDurations.reduce((a, b) => a + b, 0);
+    let cancelled = false;
+
+    const finish = () => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      setProgress(100);
+      onCompleteRef.current();
+    };
 
     const runStep = (stepIndex) => {
-      if (cancelledRef.current || stepIndex >= steps.length) return;
+      if (cancelled || stepIndex >= steps.length) return;
 
       const text = steps[stepIndex];
       const duration = stepDurations[stepIndex];
-      isTypingRef.current = true;
-
       let charIndex = 0;
       const charDelay = duration / text.length;
 
       const typeInterval = setInterval(() => {
-        if (cancelledRef.current) { clearInterval(typeInterval); return; }
+        if (cancelled) { clearInterval(typeInterval); return; }
         charIndex++;
         setTypingText(text.slice(0, charIndex));
-        const baseProgress = (cumulative + (charIndex / text.length) * duration) / totalDuration * 100;
-        setProgress(Math.min(baseProgress, stepIndex === steps.length - 1 ? 97 : 100));
+        const pct = (cumulative + (charIndex / text.length) * duration) / totalDuration * 100;
+        setProgress(Math.min(pct, stepIndex === steps.length - 1 ? 97 : 100));
 
         if (charIndex >= text.length) {
           clearInterval(typeInterval);
-          isTypingRef.current = false;
           setDisplayedSteps((prev) => [...prev, text]);
           setTypingText('');
 
           if (stepIndex < steps.length - 1) {
-            setTimeout(() => {
-              if (!cancelledRef.current) {
-                cumulative += duration;
-                setActiveStep(stepIndex + 1);
-              }
-            }, 200);
+            cumulative += duration;
+            setTimeout(() => { if (!cancelled) runStep(stepIndex + 1); }, 200);
           } else {
-            setProgress(100);
-            setTimeout(() => { if (!cancelledRef.current) onComplete(); }, 400);
+            setTimeout(finish, 400);
           }
         }
       }, charDelay);
     };
 
-    const totalDuration = stepDurations.reduce((a, b) => a + b, 0);
-    setActiveStep(0);
     runStep(0);
 
-    return () => { cancelledRef.current = true; };
-  }, [onComplete]);
+    const fallback = setTimeout(finish, MAX_WAIT);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(fallback);
+    };
+  }, []);
 
   return (
     <section className="px-5 py-20">
       <div className="mx-auto max-w-2xl text-center">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-blue-500/10 text-blue-300 ring-1 ring-blue-400/30 shadow-glow">
-          <Brain size={34} className={isTypingRef.current ? 'animate-pulse' : ''} />
+          <Brain size={34} className={typingText ? 'animate-pulse' : ''} />
         </div>
         <h2 className="text-3xl font-bold">Analyzing Your Funnel</h2>
         <p className="mt-3 text-slate-400">The engine is reviewing your inputs and building a prioritized strategy.</p>
