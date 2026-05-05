@@ -7,23 +7,23 @@ import Results from './components/Results.jsx';
 import { generateStrategy } from './logic/generateStrategy.js';
 
 const LOADING_STEPS = [
-  'Analyzing your funnel structure…',
-  'Evaluating offer and positioning…',
-  'Identifying conversion leaks…',
-  'Building your strategy plan…',
+  'Analyzing your funnel…',
+  'Detecting issues…',
+  'Building your strategy…',
 ];
 
 const STEP_DELAY = 900;
-const FALLBACK_MS = 5000;
+const FALLBACK_MS = 4000;
 
 export default function App() {
   const [phase, setPhase] = useState('input');
   const [strategy, setStrategy] = useState(null);
   const [loadingStep, setLoadingStep] = useState(0);
   const timersRef = useRef([]);
+  const finishedRef = useRef(false);
 
   const clearAllTimers = () => {
-    timersRef.current.forEach(clearTimeout);
+    timersRef.current.forEach((id) => clearTimeout(id));
     timersRef.current = [];
   };
 
@@ -34,6 +34,8 @@ export default function App() {
   };
 
   const finishLoading = (form) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     clearAllTimers();
     const result = generateStrategy(form);
     setStrategy(result);
@@ -42,24 +44,25 @@ export default function App() {
   };
 
   const handleSubmit = (form) => {
+    finishedRef.current = false;
+    clearAllTimers();
     setStrategy(null);
     setLoadingStep(0);
     setPhase('loading');
     setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 50);
-    clearAllTimers();
 
-    // Advance through each step
+    // Step 1: advance through each loading step every 900ms
     LOADING_STEPS.forEach((_, i) => {
       if (i > 0) {
         addTimer(() => setLoadingStep(i), STEP_DELAY * i);
       }
     });
 
-    // After last step, generate and show results
-    const totalStepTime = STEP_DELAY * LOADING_STEPS.length + 400;
-    addTimer(() => finishLoading(form), totalStepTime);
+    // Step 2: after last step, generate strategy and show results
+    const finishTime = STEP_DELAY * (LOADING_STEPS.length - 1) + 500;
+    addTimer(() => finishLoading(form), finishTime);
 
-    // Safety fallback: force finish after 5s no matter what
+    // Step 3: safety fallback — force finish after 4 seconds
     addTimer(() => finishLoading(form), FALLBACK_MS);
   };
 

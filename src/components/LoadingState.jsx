@@ -1,10 +1,9 @@
 import { Brain } from 'lucide-react';
 
 const steps = [
-  'Analyzing your funnel structure…',
-  'Evaluating offer and positioning…',
-  'Identifying conversion leaks…',
-  'Building your strategy plan…',
+  'Analyzing your funnel…',
+  'Detecting issues…',
+  'Building your strategy…',
 ];
 
 export default function LoadingState({ currentStep, totalSteps }) {
