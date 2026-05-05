@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trophy, AlertTriangle, Unlock } from 'lucide-react';
+import { Trophy, TriangleAlert as AlertTriangle, Clock as Unlock, Shield } from 'lucide-react';
 import ResultCard from './ResultCard.jsx';
 import EmailGate from './EmailGate.jsx';
 import CTASection from './CTASection.jsx';
@@ -15,13 +15,24 @@ export default function Results({ strategy }) {
     setShowGate(true);
   };
 
+  const confidenceColor = strategy.confidenceLevel === 'High'
+    ? 'text-emerald-400 bg-emerald-500/15 ring-emerald-400/30'
+    : strategy.confidenceLevel === 'Medium-High'
+      ? 'text-blue-300 bg-blue-500/15 ring-blue-400/30'
+      : 'text-amber-300 bg-amber-500/15 ring-amber-400/30';
+
   return (
     <section className="px-5 py-16">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-300">Powered by FunnelAI</p>
           <h2 className="mt-3 text-3xl font-bold sm:text-5xl">{strategy.contextTitle}</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-slate-400">Your strategy is prioritized by what can create the biggest conversion improvement first.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-slate-400">{strategy.scoreSummary}</p>
+
+          <div className={`mt-5 inline-flex items-center gap-2 rounded-full px-4 py-2 ring-1 ${confidenceColor}`}>
+            <Shield size={16} />
+            <span className="text-sm font-semibold">Confidence Level: {strategy.confidenceLevel}</span>
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[.82fr_1.18fr]">
